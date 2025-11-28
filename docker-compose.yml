@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  frontend:
+    build:
+      context: ./lms   # path to frontend project
+      dockerfile: Dockerfile
+    container_name: lms
+    ports:
+      - "8082:8080"
+    depends_on:
+      - backend
+    networks:
+      - ecommerce-net
+
+  backend:
+    build:
+      context: ./demo    # path to backend project
+      dockerfile: Dockerfile
+    container_name: lmsd
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/ecommerce?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    ports:
+      - "8083:8080"
+    restart: unless-stopped
+    networks:
+      - ecommerce-net
+
+  db:
+    image: mysql:8.0
+    container_name: lms
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: lms
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    driver: bridge
